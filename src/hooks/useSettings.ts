@@ -15,7 +15,7 @@ export function useSettings() {
   }, [settings]);
 
   function updateSettings(next: Partial<AppSettings>) {
-    setSettings((current) => sanitizeSettings({ ...current, ...next }));
+    setSettings((current) => sanitizeSettings({ ...current, ...next, apiKey: next.baseUrl !== undefined && next.baseUrl !== current.baseUrl ? "" : next.apiKey ?? current.apiKey }));
   }
 
   function resetSettings() {

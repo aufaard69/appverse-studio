@@ -8,7 +8,7 @@ export const resources = {
   en: {
     translation: {
       meta: {
-        title: "OpenAI Image WebUI",
+        title: "Appverse Studio",
         description:
           "A pure frontend image generation WebUI for OpenAI-compatible Images APIs. Bring your own API key and endpoint.",
       },
@@ -21,7 +21,7 @@ export const resources = {
       },
       header: {
         badge: "Browser-only BYOK",
-        title: "OpenAI Image WebUI",
+        title: "Appverse Studio",
         subtitle: "Pure frontend BYOK image generation for OpenAI-compatible APIs.",
         github: "GitHub",
         clearTasks: "Clear tasks",
@@ -44,7 +44,8 @@ export const resources = {
         responseFormat: "Response Format",
 
         concurrency: "Concurrency",
-        apiKeyNotice: "Your API key is stored only in this browser.",
+        appverse: "Token Plan - Text to image",
+        apiKeyNotice: "Reloading or changing endpoints clears your key. Use trusted endpoints only.",
         presets: {
           openai: {
             description: "Official Images API",

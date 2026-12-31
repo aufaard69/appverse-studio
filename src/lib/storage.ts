@@ -31,10 +31,10 @@ export const DEFAULT_VISION_PROMPT_KEY = "vision.defaultPrompt";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   apiKey: "",
-  baseUrl: "",
-  model: import.meta.env.VITE_DEFAULT_MODEL || "gpt-image-1",
+  baseUrl: "https://ai.appverse.id/v1",
+  model: import.meta.env.VITE_DEFAULT_MODEL || "tokenplan/appverse-image-uncensored",
   visionModel: import.meta.env.VITE_DEFAULT_VISION_MODEL || "gpt-4.1-mini",
-  responseFormat: "url",
+  responseFormat: "b64_json",
   concurrency: 3,
 };
 
@@ -115,7 +115,7 @@ export function loadSettings(): AppSettings {
 }
 
 export function saveSettings(settings: AppSettings) {
-  if (!writeJson(STORAGE_KEYS.settings, sanitizeSettings(settings))) {
+  if (!writeJson(STORAGE_KEYS.settings, { ...sanitizeSettings(settings), apiKey: "" })) {
     reportStorageIssue("settingsWriteFailed");
   }
 }

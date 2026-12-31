@@ -11,6 +11,7 @@ const PROVIDER_PRESETS: Array<{
   settings: Pick<AppSettings, "baseUrl" | "model" | "visionModel" | "responseFormat">;
 
 }> = [
+  { name: "Appverse", descriptionKey: "settings.appverse", settings: { baseUrl: "https://ai.appverse.id/v1", model: "tokenplan/appverse-image-uncensored", visionModel: "", responseFormat: "b64_json" } },
   {
     name: "OpenAI",
     descriptionKey: "settings.presets.openai.description",
