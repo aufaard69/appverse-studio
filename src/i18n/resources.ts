@@ -86,6 +86,7 @@ export const resources = {
         currentSize: "Current size: {{size}}",
         currentRatioAuto: "Auto ratio: {{ratio}}",
         sizeStepHint: "Slider step: {{step}}px.",
+        appverseFixedHint: "Only sizes supported by the Appverse endpoint are selectable.",
         sizeCompatibility: {
           free: "Free WxH mode: the selected size is sent as-is for OpenAI-compatible relay models.",
           openaiFixed: "OpenAI fixed-size mode: requests are automatically mapped to the closest supported size to avoid API rejection.",
@@ -489,6 +490,7 @@ export const resources = {
         currentSize: "当前尺寸：{{size}}",
         currentRatioAuto: "自动比例：{{ratio}}",
         sizeStepHint: "滑条步进：{{step}}px。",
+        appverseFixedHint: "仅可选择 Appverse 接口支持的尺寸。",
         sizeCompatibility: {
           free: "自由 WxH 模式：按所选尺寸直接发送，适合各种 OpenAI 兼容中转模型。",
           openaiFixed: "OpenAI 固定尺寸模式：提交时会自动映射到最接近的官方支持尺寸，避免接口拒绝。",

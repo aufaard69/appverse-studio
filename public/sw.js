@@ -1,4 +1,4 @@
-const CACHE = "openai-image-webui-v1";
+const CACHE = "openai-image-webui-v2";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(

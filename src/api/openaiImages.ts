@@ -5,6 +5,7 @@ import type {
   ImageTaskDebug,
 } from "../types";
 import { stripInternalParams } from "./requestShaping";
+import { isAppverseImage, normalizeAppverseSize } from "../lib/imageSizing";
 
 const DEBUG_LOG_PREFIX_GENERATE = "[openai-image-webui] images/generations";
 const DEBUG_LOG_PREFIX_EDIT = "[openai-image-webui] images/edits";
@@ -181,11 +182,13 @@ export async function generateImage(
 
   const endpoint = joinBaseUrl(baseUrl, "/images/generations");
   const cleanExtra = stripInternalParams(extraParams);
+  const requestSize = normalizeAppverseSize(model, size ?? "");
+  if (isAppverseImage(model)) delete cleanExtra.size;
   const body = {
     model: model.trim(),
     prompt: prompt.trim(),
     n: 1,
-    ...(size?.trim() ? { size: size.trim() } : {}),
+    ...(requestSize.trim() ? { size: requestSize.trim() } : {}),
     ...(responseFormat ? { response_format: responseFormat } : {}),
     ...cleanExtra,
   };
@@ -249,11 +252,12 @@ export async function editImage(params: EditImageParams): Promise<GenerateImageR
 
   const endpoint = joinBaseUrl(baseUrl, "/images/edits");
   const form = new FormData();
+  const requestSize = normalizeAppverseSize(model, size ?? "");
   form.append("model", model.trim());
   form.append("prompt", prompt.trim());
   form.append("n", "1");
-  if (size?.trim()) {
-    form.append("size", size.trim());
+  if (requestSize.trim()) {
+    form.append("size", requestSize.trim());
   }
   if (responseFormat) {
     form.append("response_format", responseFormat);
@@ -272,6 +276,7 @@ export async function editImage(params: EditImageParams): Promise<GenerateImageR
 
   // Passthrough of quality / background / output_format / seed / etc.
   const cleanExtra = stripInternalParams(extraParams);
+  if (isAppverseImage(model)) delete cleanExtra.size;
   for (const [key, value] of Object.entries(cleanExtra)) {
     if (value === undefined || value === null) continue;
     if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
@@ -287,7 +292,7 @@ export async function editImage(params: EditImageParams): Promise<GenerateImageR
     model: model.trim(),
     prompt: prompt.trim(),
     n: 1,
-    size: size?.trim(),
+    size: requestSize.trim() || undefined,
     response_format: responseFormat,
     imageCount: images.length,
     imageNames: images.map((f) => `${f.name} (${f.type}, ${f.size}B)`),

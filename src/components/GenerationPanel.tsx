@@ -9,7 +9,7 @@ import {
   prepareInputImage,
   toInputImageFile,
 } from "../lib/imageInput";
-import { getModelSizingProfile, getSizePresetGroupsForModel } from "../lib/imageSizing";
+import { APPVERSE_SIZE_OPTIONS, isAppverseImage, normalizeAppverseSize, getModelSizingProfile, getSizePresetGroupsForModel } from "../lib/imageSizing";
 import { Notice } from "./Notice";
 import { ImageDropzone } from "./ImageDropzone";
 import { MaskEditor } from "./MaskEditor";
@@ -146,6 +146,7 @@ export const GenerationPanel = memo(function GenerationPanel({ form, error, mode
   const strictPng = modelRequiresStrictPng(model ?? "");
   const supportsMultiImage = modelLikelySupportsMultipleImages(model ?? "");
   const isEditMode = form.inputImages.length > 0;
+  const appverseFixed = isAppverseImage(model ?? "");
   const modelSizingProfile = useMemo(() => getModelSizingProfile(model ?? ""), [model]);
   const sizePresetGroups = useMemo(() => getSizePresetGroupsForModel(model ?? ""), [model]);
   // gpt-image-2: 16px alignment required; gemini: free input (only aspect_ratio matters); others: 64px slider step (cosmetic)
@@ -235,10 +236,13 @@ export const GenerationPanel = memo(function GenerationPanel({ form, error, mode
     };
     if (isFirstImage && prepared[0]) {
       const nativeSize = `${prepared[0].width}x${prepared[0].height}`;
-      updates.size = nativeSize;
-      setSliderWidth(prepared[0].width);
-      setSliderHeight(prepared[0].height);
-      rememberSize(nativeSize);
+      updates.size = normalizeAppverseSize(model ?? "", nativeSize);
+      const outputSize = parseSize(updates.size);
+      if (outputSize) {
+        setSliderWidth(outputSize.width);
+        setSliderHeight(outputSize.height);
+      }
+      rememberSize(updates.size);
     }
     onChange(updates);
   }
@@ -418,6 +422,21 @@ export const GenerationPanel = memo(function GenerationPanel({ form, error, mode
           />
         </label>
 
+        {/* Appverse has an endpoint-defined enum, not a free dimension range. */}
+        {appverseFixed ? (
+          <label className="block rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+            <span className="block text-sm font-medium text-slate-700">{t("generation.size")}</span>
+            <select
+              aria-label={t("generation.size")}
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+              value={normalizeAppverseSize(model ?? "", form.size)}
+              onChange={(event) => applySize(event.target.value)}
+            >
+              {APPVERSE_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}</option>)}
+            </select>
+            <span className="block text-xs text-slate-500">Appverse · {t("generation.appverseFixedHint")}</span>
+          </label>
+        ) : (<>
         {/* --- Size section --- */}
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-3">
           <div>
@@ -624,6 +643,8 @@ export const GenerationPanel = memo(function GenerationPanel({ form, error, mode
             </div>
           </div>
         </details>
+
+        </>)}
 
         {/* Advanced JSON Params */}
         <details className="group rounded-xl border border-slate-200 bg-slate-50/70 p-3 outline-none [&_summary::-webkit-details-marker]:hidden">

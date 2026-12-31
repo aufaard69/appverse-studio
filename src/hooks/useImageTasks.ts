@@ -12,7 +12,7 @@ import {
   type CachedImageRecord,
 } from "../lib/imageCache";
 import { toFriendlyError } from "../lib/errors";
-import { buildCompatibleImageRequest } from "../lib/imageSizing";
+import { buildCompatibleImageRequest, isAppverseImage } from "../lib/imageSizing";
 import { estimateImageCost, estimateTokenCost, extractUsageFromRaw } from "../lib/pricing";
 import { loadTasks, saveTasks } from "../lib/storage";
 import { reportStorageIssue } from "../lib/storageHealth";
@@ -302,6 +302,11 @@ export function useImageTasks(settings: AppSettings) {
         return;
       }
 
+      // Persist the corrected size before executing old queued or retried tasks.
+      if (task.mode !== "vision" && isAppverseImage(task.model)) {
+        const compatible = buildCompatibleImageRequest(task);
+        task = { ...task, ...compatible };
+      }
       const controller = new AbortController();
       controllersRef.current.set(task.id, controller);
       const startedAt = Date.now();
@@ -311,6 +316,8 @@ export function useImageTasks(settings: AppSettings) {
           item.id === task.id && item.status === "pending"
             ? {
                 ...item,
+                size: task.size,
+                extraParams: task.extraParams,
                 status: "running",
                 startedAt,
                 finishedAt: undefined,

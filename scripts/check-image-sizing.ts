@@ -1,5 +1,5 @@
 // Run: node scripts/check-image-sizing.ts
-import { buildCompatibleImageRequest, stripGeminiSizeArtifacts } from "../src/lib/imageSizing.ts";
+import { APPVERSE_SIZE_OPTIONS, getSizePresetGroupsForModel, normalizeAppverseSize, buildCompatibleImageRequest, stripGeminiSizeArtifacts } from "../src/lib/imageSizing.ts";
 
 function check(label: string, actual: unknown, expected: unknown) {
   const ok = JSON.stringify(actual) === JSON.stringify(expected);
@@ -28,3 +28,18 @@ check("UI size is kept", free.size, "1280x720");
 const reused = stripGeminiSizeArtifacts(gemini, "a cat --ar 3:2", { aspect_ratio: "3:2", seed: 1 });
 check("reuse strips trailing --ar even if it mismatches size", reused.prompt, "a cat");
 check("reuse strips aspect_ratio but keeps other params", reused.extraParams, { seed: 1 });
+
+// Appverse API enum, including retry/reuse of an old invalid resolution.
+const appverse = "tokenplan/appverse-image-uncensored";
+const expected = ["auto", "256x256", "512x512", "1024x1024", "1536x1024", "1024x1536", "1792x1024", "1024x1792"];
+check("appverse: exact endpoint enum", APPVERSE_SIZE_OPTIONS, expected);
+check("appverse: preset groups expose only endpoint enum", getSizePresetGroupsForModel(appverse).flatMap(g => g.sizes).sort(), [...expected].sort());
+for (const size of expected) {
+  check("appverse: preserves supported " + size, buildCompatibleImageRequest({model: appverse, prompt: "a cat", size}).size, size);
+}
+check("appverse: unsupported panorama becomes closest supported resolution", normalizeAppverseSize(appverse, "2048x1024"), "1792x1024");
+check("appverse: unsupported portrait becomes closest supported resolution", normalizeAppverseSize(appverse, "1024x2048"), "1024x1792");
+check("appverse: malformed legacy size defaults safely", normalizeAppverseSize(appverse, "bad"), "1024x1024");
+const blockedOverride = buildCompatibleImageRequest({model: appverse, prompt: "a cat", size: "2048x1024", extraParams: {size:"2048x1024", seed:7, _batchId:"abc"}});
+check("appverse: incompatible advanced size cannot override UI", blockedOverride, {prompt:"a cat", size:"1792x1024", extraParams:{seed:7,_batchId:"abc"}});
+check("other providers retain free size", normalizeAppverseSize("flux-dev","2048x1024"), "2048x1024");

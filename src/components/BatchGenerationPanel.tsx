@@ -7,6 +7,7 @@ import {
   modelRequiresStrictPng,
   prepareInputImage,
 } from "../lib/imageInput";
+import { APPVERSE_SIZE_OPTIONS, isAppverseImage, normalizeAppverseSize } from "../lib/imageSizing";
 import { parsePromptList, readPromptListFile } from "../lib/promptList";
 import { batchProgress, tasksOfBatch } from "../lib/batchExport";
 import { Notice } from "./Notice";
@@ -47,6 +48,7 @@ export const BatchGenerationPanel = memo(function BatchGenerationPanel({
   const strictPng = modelRequiresStrictPng(model ?? "");
   const supportsMultiImage = modelLikelySupportsMultipleImages(model ?? "");
   const isEditMode = form.inputImages.length > 0;
+  const appverseFixed = isAppverseImage(model ?? "");
 
   const parsed = useMemo(() => parsePromptList(form.promptsText), [form.promptsText]);
   const totalTasksToCreate = parsed.prompts.length * Math.max(1, Math.floor(form.countPerPrompt || 1));
@@ -194,6 +196,16 @@ export const BatchGenerationPanel = memo(function BatchGenerationPanel({
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("batch.size")}</span>
+            {appverseFixed ? (
+              <select
+                aria-label={t("batch.size")}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm"
+                value={normalizeAppverseSize(model ?? "", form.size)}
+                onChange={(event) => onChange({ size: event.target.value })}
+              >
+                {APPVERSE_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}</option>)}
+              </select>
+            ) : (<>
             <input
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
               value={form.size}
@@ -216,6 +228,7 @@ export const BatchGenerationPanel = memo(function BatchGenerationPanel({
                 </button>
               ))}
             </div>
+            </>)}
           </label>
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("batch.countPerPrompt")}</span>

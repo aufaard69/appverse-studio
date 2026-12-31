@@ -97,6 +97,27 @@ const GEMINI_31_EXTRA_SIZE_GROUPS: readonly SizePresetGroup[] = [
   { ratio: "1:8", sizes: ["384x3072"] },
 ] as const;
 
+// The Appverse endpoint returns this exact enum in its size validation error.
+export const APPVERSE_SIZE_OPTIONS = [
+  "auto", "256x256", "512x512", "1024x1024", "1536x1024",
+  "1024x1536", "1792x1024", "1024x1792",
+] as const;
+
+export function isAppverseImage(model: string) {
+  return normalizeModelNeedle(model).split("/").pop() === "appverse-image-uncensored";
+}
+
+/** Preserve valid values; convert legacy/custom dimensions to the nearest supported size. */
+export function normalizeAppverseSize(model: string, size: string): string {
+  if (!isAppverseImage(model)) return size;
+  if (size.trim().toLowerCase() === "auto") return "auto";
+  const normalized = normalizeSize(size);
+  const fixed = APPVERSE_SIZE_OPTIONS.slice(1);
+  if (fixed.some((value) => value === normalized)) return normalized;
+  const parsed = parseSize(size);
+  return parsed ? closestSize(parsed, fixed) : "1024x1024";
+}
+
 const DALLE_2_ALLOWED = ["256x256", "512x512", "1024x1024"];
 const DALLE_3_ALLOWED = ["1024x1024", "1792x1024", "1024x1792"];
 const GPT_IMAGE_1_ALLOWED = ["1024x1024", "1536x1024", "1024x1536"];
@@ -325,6 +346,7 @@ export function parseSize(value: string): ImageSize | null {
 }
 
 export function getModelSizingProfile(model: string): ModelSizingProfile {
+  if (isAppverseImage(model)) return { mode: "openaiFixed", label: "Appverse supported sizes" };
   if (isDalle2(model) || isDalle3(model) || isGptImage1(model)) {
     return { mode: "openaiFixed", label: "OpenAI fixed sizes" };
   }
@@ -338,6 +360,14 @@ export function getModelSizingProfile(model: string): ModelSizingProfile {
 }
 
 export function getSizePresetGroupsForModel(model: string): readonly SizePresetGroup[] {
+  if (isAppverseImage(model)) return [
+    { ratio: "auto", sizes: ["auto"] },
+    { ratio: "1:1", sizes: ["256x256", "512x512", "1024x1024"] },
+    { ratio: "3:2", sizes: ["1536x1024"] },
+    { ratio: "2:3", sizes: ["1024x1536"] },
+    { ratio: "7:4", sizes: ["1792x1024"] },
+    { ratio: "4:7", sizes: ["1024x1792"] },
+  ];
   if (isDalle2(model)) return DALLE_2_SIZE_GROUPS;
   if (isDalle3(model)) return DALLE_3_SIZE_GROUPS;
   if (isGptImage1(model)) return GPT_IMAGE_1_SIZE_GROUPS;
@@ -362,6 +392,9 @@ export function buildCompatibleImageRequest({
   // JSON would silently override it (and be sent twice on multipart edits).
   delete nextExtraParams.size;
   const profile = getModelSizingProfile(model);
+  if (isAppverseImage(model)) {
+    return { prompt: normalizedPrompt, size: normalizeAppverseSize(model, size), extraParams: nextExtraParams };
+  }
 
   if (isDalle2(model)) {
     return {

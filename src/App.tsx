@@ -17,7 +17,7 @@ import { useImageTasks } from "./hooks/useImageTasks";
 import { useSettings } from "./hooks/useSettings";
 import { toFriendlyError } from "./lib/errors";
 import { parseAdvancedJson } from "./lib/parseAdvancedJson";
-import { stripGeminiSizeArtifacts } from "./lib/imageSizing";
+import { normalizeAppverseSize, stripGeminiSizeArtifacts } from "./lib/imageSizing";
 import { DEFAULT_BATCH_FORM, DEFAULT_FORM, DEFAULT_VISION_FORM, loadBatchPrompts, saveBatchPrompts } from "./lib/storage";
 import { modelRequiresStrictPng, prepareInputImage, toInputImageFile } from "./lib/imageInput";
 import { getCachedInputs } from "./lib/imageCache";
@@ -235,6 +235,18 @@ export default function App() {
       ?.setAttribute("content", t("meta.description"));
   }, [i18n.resolvedLanguage, t]);
 
+  // Synchronize legacy sizes when the selected model changes.
+  useEffect(() => {
+    setForm((current) => {
+      const size = normalizeAppverseSize(settings.model, current.size);
+      return size === current.size ? current : { ...current, size };
+    });
+    setBatchForm((current) => {
+      const size = normalizeAppverseSize(settings.model, current.size);
+      return size === current.size ? current : { ...current, size };
+    });
+  }, [settings.model]);
+
   // These are passed to memo()-wrapped panels, so they must be stable —
   // otherwise every App render defeats the memoization entirely.
   const updateForm = useCallback((next: Partial<GenerateFormState>) => {
@@ -309,7 +321,7 @@ const handleReuseParams = useCallback((payload: ReuseParamsPayload) => {
       return {
         prompt: cleanPrompt,
         count: 1,
-        size: payload.size,
+        size: normalizeAppverseSize(payload.model, payload.size),
         advancedJson: cleanExtra && Object.keys(cleanExtra).length > 0
           ? JSON.stringify(cleanExtra, null, 2)
           : "",
@@ -446,7 +458,7 @@ const handleReuseParams = useCallback((payload: ReuseParamsPayload) => {
           ...current,
           inputImages: [image],
           maskImage: null,
-          size: `${image.width}x${image.height}`,
+          size: normalizeAppverseSize(settings.model, `${image.width}x${image.height}`),
         };
       });
       setToast(t("tasks.messages.editImageLoaded"));
@@ -464,7 +476,7 @@ const handleReuseParams = useCallback((payload: ReuseParamsPayload) => {
     setFormError("");
 
     try {
-      const normalizedForm = normalizeForm(form);
+      const normalizedForm = normalizeForm({ ...form, size: normalizeAppverseSize(settings.model, form.size) });
       validateRequest(settings, normalizedForm, {
         apiKeyRequired: t("errors.apiKeyRequired"),
         apiBaseUrlRequired: t("errors.apiBaseUrlRequired"),
@@ -547,7 +559,7 @@ const handleReuseParams = useCallback((payload: ReuseParamsPayload) => {
       addBatchTasks({
         prompts: parsed.prompts,
         inputImages: batchForm.inputImages,
-        size: batchForm.size.trim() || "1024x1024",
+        size: normalizeAppverseSize(settings.model, batchForm.size.trim() || "1024x1024"),
         countPerPrompt: Math.max(1, Math.floor(batchForm.countPerPrompt || 1)),
         extraParams,
         batchId,
